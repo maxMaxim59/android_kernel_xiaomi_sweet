@@ -16,6 +16,7 @@
 #include <linux/sysfs.h>
 #include <linux/kobject.h>
 #include <linux/kprofiles_game.h>
+#include <linux/kprofiles.h>
 
 #define MAX_GAME_NAME_LEN 128
 #define MAX_GAME_ENTRIES  256

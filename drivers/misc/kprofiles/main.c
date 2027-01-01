@@ -43,6 +43,7 @@
 #include "version.h"
 #include <linux/notifier.h>
 #include <linux/kprofiles_game.h>
+#include <linux/kprofiles.h>
 
 #ifdef CONFIG_AUTO_KPROFILES_MSM_DRM
 #define KP_EVENT_BLANK MSM_DRM_EVENT_BLANK

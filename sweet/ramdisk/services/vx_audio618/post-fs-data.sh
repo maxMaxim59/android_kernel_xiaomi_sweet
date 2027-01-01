@@ -30,9 +30,10 @@ setprop vendor.audio_hal.in_period_size 480
 # ahí la versión del kernel, para que el siguiente lo vuelva a intentar.
 : > $W/empty.so; chcon u:object_r:vendor_file:s0 $W/empty.so
 NO=$(cat /data/adb/vortex/sin_acdb 2>/dev/null)
-if [ -e /dev/msm_audio_cal ] && { [ ! -e /data/adb/vortex/sin_acdb ] ||
-     [ -n "$NO" -a "$NO" != "$(uname -r)" ]; }; then
-  echo "calibración ACDB: sí"; : > $W/acdb
+# Kujang X: keep ACDB enabled by default for ROMs whose vendor relies on it
+# (wired headset routing); opt out with /data/adb/vortex/sin_acdb.
+if [ ! -e /data/adb/vortex/sin_acdb ]; then
+  echo "calibración ACDB: sí (Kujang X)"; : > $W/acdb
 else
   for l in /vendor/lib/libacdbloader.so /vendor/lib64/libacdbloader.so; do
     [ -e $l ] && mount -o bind $W/empty.so $l && echo "oculto $l"
@@ -101,7 +102,8 @@ if [ -d $DT/wcd-playback-dai-link ]; then
   cat >> $W/mezcla.sed <<'FIN'
 s/RX_CDC_DMA_RX_0_Voice Mixer VoiceMMode([12])/RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode\1/g
 s/RX_CDC_DMA_RX_0 Audio Mixer/RX_CODEC_DMA_RX_0 Audio Mixer/g
-s#<path name="headphones">#<path name="headphones">\n        <ctl name="HPHL Switch" value="1" />\n        <ctl name="HPHR Switch" value="1" />#
+s#<path name="headphones">#<path name="headphones">\n        <ctl name="HPHL Switch" value="1" />\n        <ctl name="HPHR Switch" value="1" />\n        <ctl name="RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1" value="1" />#
+s#<path name="headset">#<path name="headset">\n        <ctl name="HPHL Switch" value="1" />\n        <ctl name="HPHR Switch" value="1" />\n        <ctl name="RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia1" value="1" />#
 s#<path name="headset-mic">#<path name="headset-mic">\n        <ctl name="ADC2 Switch" value="1" />#
 FIN
 else
