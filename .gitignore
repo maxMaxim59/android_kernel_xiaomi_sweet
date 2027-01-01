@@ -194,3 +194,7 @@ sphinx_*/
 # sweet: GitHub Actions workflows are tracked despite the .* rule above
 !.github/
 !.github/**
+
+# sweet: tracked patch pack for upstream (quilt's patches rule above)
+!patches/
+!patches/**

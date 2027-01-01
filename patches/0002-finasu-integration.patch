@@ -1,0 +1,171 @@
+diff --git a/ROOT_PROFILES.md b/ROOT_PROFILES.md
+new file mode 100644
+index 000000000..4baea9a51
+--- /dev/null
++++ b/ROOT_PROFILES.md
+@@ -0,0 +1,46 @@
++# Root profiles
++
++Root implementations are selectable because KernelSU-family drivers all claim
++the same `CONFIG_KSU` symbols and cannot be built together.
++
++## FinaSU (source-integrated)
++
++```sh
++FINASU_REF=<tag-or-commit> ./sweet/root.sh finasu
++ROOT=finasu ./sweet/build.sh kernel
++```
++
++The setup uses FinaSU's supported `kernel/setup.sh` integration and builds it
++into the kernel (`CONFIG_KSU=y`). `KPROBES`, `KALLSYMS_ALL`, `EXT4_FS` and
++`HEADERS_INSTALL` are required. The build passes `KSU_REQUIRE_PREINIT=1`.
++The initial profile uses the tracepoint backend; SUSFS inline hooks are
++intentionally not enabled until a 6.18-specific SUSFS patch has been reviewed
++against this tree.
++
++## Multi-manager KSU
++
++The multi-manager option is KSU-Universal as an alternative LKM profile. It
++provides KernelSU, KernelSU-Next, BakaSU, SukiSU Ultra and FinaSU manager
++profiles through one module. It must not be combined with source-integrated
++FinaSU; build/load it separately against this kernel's exact KMI.
++
++## SUSFS and NoMount
++
++NoMount is integrated in-tree and enabled as `CONFIG_NOMOUNT=y`.
++`CONFIG_KSU_SUSFS` must be paired with a SUSFS kernel patch matching this
++exact 6.18 tree. The 4.14 SUSFS implementation from Umbral is not ABI
++compatible and is intentionally not copied.
++
++## GitHub Actions
++
++`.github/workflows/build-kernel.yml` builds on `ubuntu-24.04`:
++
++- Manual run from the Actions tab (`workflow_dispatch`) with root profile
++  (`none`/`finasu`), mode (`kernel`/`zip`), ROM vendor and release name.
++- Automatic run on push to `sweet-6.18` when the workflow, `sweet/`,
++  `sweet_defconfig` or `fs/nomount/` change.
++- The AOSP toolchain (~7 GB) is cached between runs.
++- `kernel` mode uploads `Image.gz`, the DTB, the built `.config` and all
++  `.ko` modules as workflow artifacts. `zip` mode additionally needs the GPU
++  firmware in `sweet/firmware/` (see `sweet/firmware.sh`); without a phone,
++  copy it from a sweet ROM vendor image.
+diff --git a/sweet/build.sh b/sweet/build.sh
+index cfca554f6..43b4b1d07 100755
+--- a/sweet/build.sh
++++ b/sweet/build.sh
+@@ -25,6 +25,8 @@ MODE=${1:-all}
+ ROM=${ROM:-aosp}
+ NAME=${NAME:-$(git -C "$SRC" describe --tags --exact-match 2>/dev/null ||
+ 	echo "dev-$(git -C "$SRC" rev-parse --short=8 HEAD)")}
++ROOT=${ROOT:-none}
++KSU_REQUIRE_PREINIT=${KSU_REQUIRE_PREINIT:-0}
+ 
+ die() { echo "ERROR: $*" >&2; exit 1; }
+ step() { echo; echo "==> $*"; }
+@@ -48,13 +50,37 @@ done
+ 
+ KMAKE=(make -C "$SRC" O="$K" ARCH=arm64 LLVM=1 LOCALVERSION= -j"$JOBS")
+ 
++case "$ROOT" in
++none) ;;
++finasu)
++	[ -L "$SRC/drivers/kernelsu" ] || die "run ./sweet/root.sh finasu first"
++	KSU_REQUIRE_PREINIT=1
++	KMAKE+=(KSU_REQUIRE_PREINIT=1)
++	;;
++ksu-universal)
++	die "KSU-Universal is an alternative LKM; build it separately for this KMI"
++	;;
++*) die "ROOT must be none, finasu, or ksu-universal" ;;
++esac
++
+ # --- Kernel, in-tree modules and DTB ----------------------------------------
+ step "kernel $NAME"
+ mkdir -p "$K"
+ "${KMAKE[@]}" sweet_defconfig
++if [ "$ROOT" = finasu ]; then
++	"$SRC/scripts/config" --file "$K/.config" \
++		--enable KSU \
++		--enable KPROBES \
++		--enable KALLSYMS_ALL \
++		--enable EXT4_FS \
++		--enable HEADERS_INSTALL \
++		--enable KSU_SUSFS \
++		--enable KSU_HOOK_TRACEPOINT
++fi
+ "$SRC/scripts/config" --file "$K/.config" \
+ 	--set-str LOCALVERSION "-android17-6-sweet-$NAME"
+ "${KMAKE[@]}" olddefconfig
++"${KMAKE[@]}" modules_prepare
+ "${KMAKE[@]}" Image.gz modules qcom/sm7150-xiaomi-sweet-android.dtb
+ 
+ # Out-of-tree style drivers (built with M= against the tree above).
+diff --git a/sweet/root.sh b/sweet/root.sh
+new file mode 100755
+index 000000000..50abaa9ad
+--- /dev/null
++++ b/sweet/root.sh
+@@ -0,0 +1,43 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++# Root profiles are deliberately mutually exclusive. FinaSU owns the
++# CONFIG_KSU interface; KSU-Universal is an alternative LKM, not an additional
++# in-tree driver.
++SRC=$(cd "$(dirname "$0")/.." && pwd)
++CACHE=${FINASU_DIR:-$SRC/.cache/FinaSU}
++REF=${FINASU_REF:-dev}
++cd "$SRC"
++
++usage() {
++	cat <<'EOF'
++Usage:
++  ./sweet/root.sh finasu [ref]  fetch FinaSU and integrate its kernel driver
++  ./sweet/root.sh cleanup       remove the FinaSU integration
++
++The default ref is the FinaSU development branch. Pin FINASU_REF to a tag or
++commit for reproducible releases.
++EOF
++}
++
++case "${1:-}" in
++finasu)
++	REF=${2:-$REF}
++	if [ ! -d "$CACHE/.git" ]; then
++		mkdir -p "$(dirname "$CACHE")"
++		git clone https://github.com/LyraVoid/FinaSU.git "$CACHE"
++	fi
++	git -C "$CACHE" fetch --tags --force origin
++	git -C "$CACHE" checkout --detach "$REF"
++	"$CACHE/kernel/setup.sh" --dir "$CACHE"
++	;;
++cleanup)
++	if [ -x "$CACHE/kernel/setup.sh" ]; then
++		"$CACHE/kernel/setup.sh" --cleanup
++	fi
++	;;
++*)
++	usage
++	exit 2
++	;;
++esac
+diff --git a/drivers/Kconfig b/drivers/Kconfig
+index ad9a9b5d1..98504f4c2 100644
+--- a/drivers/Kconfig
++++ b/drivers/Kconfig
+@@ -295,4 +295,5 @@ config VORTEX_AW8624
+ 
+ endmenu
+ 
++source "drivers/kernelsu/Kconfig"
+ endmenu
+diff --git a/drivers/Makefile b/drivers/Makefile
+index 8e1ffa435..fede00737 100644
+--- a/drivers/Makefile
++++ b/drivers/Makefile
+@@ -197,3 +197,4 @@ obj-$(CONFIG_DPLL)		+= dpll/
+ 
+ obj-$(CONFIG_DIBS)		+= dibs/
+ obj-$(CONFIG_S390)		+= s390/
++obj-$(CONFIG_KSU) += kernelsu/
