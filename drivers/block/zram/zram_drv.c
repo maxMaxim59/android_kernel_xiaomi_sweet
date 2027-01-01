@@ -58,7 +58,7 @@ static unsigned int zram_override_gb;
  */
 static void __init zram_parse_override(void)
 {
-	char buf[2048];
+	static char buf[2048];
 	struct file *file;
 	loff_t pos = 0;
 	ssize_t len;

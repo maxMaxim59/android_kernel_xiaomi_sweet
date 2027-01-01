@@ -1153,7 +1153,7 @@ static void roccet_cwnd_event(struct sock *sk, enum tcp_ca_event ev)
 	 * see tcp_slow_start_after_idle_check().
 	 */
 	if (!tp->packets_out &&
-	    READ_ONCE(sysctl_tcp_slow_start_after_idle) &&
+	    READ_ONCE(sock_net(sk)->ipv4.sysctl_tcp_slow_start_after_idle) &&
 	    delta >= inet_csk(sk)->icsk_rto) {
 		tp->snd_ssthresh = tcp_snd_cwnd(tp);
 		tcp_snd_cwnd_set(tp, min_t(u32, TCP_INIT_CWND, tp->snd_cwnd_clamp));
@@ -1274,7 +1274,7 @@ static void roccet_update_pacing_rate(struct sock *sk)
 		/* Here we are well inside of slow start
 		 * (tcp_snd_cwnd(tp) < tp->snd_ssthresh / 2)
 		 */
-		rate *= READ_ONCE(sysctl_tcp_pacing_ss_ratio);
+		rate *= READ_ONCE(sock_net(sk)->ipv4.sysctl_tcp_pacing_ss_ratio);
 
 	rate *= max(tcp_snd_cwnd(tp), tp->packets_out);
 
@@ -1310,8 +1310,11 @@ static void roccet_drain_update(struct sock *sk, u32 now)
 	}
 }
 
-static void roccet_control(struct sock *sk, const struct rate_sample *rs)
+static void roccet_control(struct sock *sk, u32 ack, int flag,
+		     const struct rate_sample *rs)
 {
+	(void)ack;
+	(void)flag;
 	struct roccettcp *ca = inet_csk_ca(sk);
 
 	u32 now = jiffies_to_usecs(tcp_jiffies32);
