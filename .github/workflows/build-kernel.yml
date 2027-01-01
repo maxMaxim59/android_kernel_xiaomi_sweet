@@ -1,4 +1,4 @@
-name: Build sweet 6.18
+name: Build Alba 6.18
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ on:
         default: dev
         type: string
       mode:
-        description: "kernel = Image.gz+modules+DTB | zip = flashable zip (needs sweet/firmware/*)"
+        description: "kernel = Image.gz+modules+DTB | zip = flashable ZIP (needs GPU_FW_TARB64 secret or sweet/firmware/*)"
         required: true
         default: kernel
         type: choice
@@ -33,9 +33,9 @@ on:
           - aosp
           - miui
       name:
-        description: "Release name (uname -r suffix)"
+        description: "External release label (ZIP/artifacts; uname stays stock-like)"
         required: true
-        default: umbral-dev
+        default: alba-dev
         type: string
       release:
         description: "Create a GitHub release with the artifacts"
@@ -60,7 +60,7 @@ concurrency:
 
 jobs:
   build:
-    name: sweet 6.18 (${{ inputs.root || 'none' }})
+    name: Alba 6.18 (${{ inputs.root || 'none' }})
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -101,14 +101,21 @@ jobs:
           FINASU_REF: ${{ inputs.finasu_ref || 'dev' }}
         run: ./sweet/root.sh finasu "$FINASU_REF"
 
-      - name: Check GPU firmware (zip mode)
+      - name: Restore GPU firmware (zip mode)
         if: ${{ (inputs.mode || 'kernel') == 'zip' }}
+        env:
+          GPU_FW_TARB64: ${{ secrets.GPU_FW_TARB64 }}
         run: |
+          if [ -n "$GPU_FW_TARB64" ]; then
+            mkdir -p sweet/firmware
+            printf '%s' "$GPU_FW_TARB64" | base64 -d > /tmp/gpu-fw.tar.gz
+            tar -xzf /tmp/gpu-fw.tar.gz -C sweet/firmware
+          fi
           missing=0
           for f in a615_zap.b00 a615_zap.b01 a615_zap.b02 a615_zap.elf \
                    a615_zap.mdt a618_gmu.bin a630_sqe.fw; do
             if [ ! -f "sweet/firmware/$f" ]; then
-              echo "::error::missing sweet/firmware/$f (see sweet/firmware.sh)"
+              echo "::error::missing sweet/firmware/$f (set repo secret GPU_FW_TARB64 or add the files; see sweet/firmware.sh)"
               missing=1
             fi
           done
@@ -118,7 +125,9 @@ jobs:
         env:
           ROOT: ${{ inputs.root || 'none' }}
           ROM: ${{ inputs.rom || 'aosp' }}
-          NAME: ${{ inputs.name || 'umbral-dev' }}
+          NAME: ${{ inputs.name || 'alba-dev' }}
+          KBUILD_BUILD_USER: builder
+          KBUILD_BUILD_HOST: linux
         run: |
           if [ "${{ inputs.mode || 'kernel' }}" = "zip" ]; then
             ./sweet/build.sh
@@ -155,7 +164,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: sweet-6.18-${{ inputs.root || 'none' }}-${{ github.run_number }}
+          name: Alba-6.18-${{ inputs.root || 'none' }}-${{ github.run_number }}
           path: |
             out/artifacts/*
             out/*.zip
@@ -166,11 +175,11 @@ jobs:
         if: ${{ inputs.release == true }}
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: umbral-${{ inputs.name || 'dev' }}-run${{ github.run_number }}
+          TAG: alba-${{ inputs.name || 'dev' }}-run${{ github.run_number }}
         run: |
           shopt -s nullglob
           files=(out/artifacts/* out/*.zip)
           gh release create "$TAG" "${files[@]}" \
-            --title "Umbral sweet 6.18 ${{ inputs.name || 'dev' }}" \
+            --title "Alba 6.18 ${{ inputs.name || 'dev' }}" \
             --notes "Built from ${{ github.sha }} root=${{ inputs.root || 'none' }} mode=${{ inputs.mode || 'kernel' }}" \
             --target "${{ github.sha }}"

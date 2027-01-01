@@ -1,4 +1,8 @@
-# Linux 6.18 for the Redmi Note 10 Pro (sweet)
+# Alba 6.18 — Redmi Note 10 Pro (sweet)
+
+"Alba" is the external codename of this personal build (ZIP, artifact and release names only; the kernel version string stays stock-like). Forked from [ELEMENT-vortex/android_kernel_xiaomi_sweet](https://github.com/ELEMENT-vortex/android_kernel_xiaomi_sweet), with NoMount integrated in-tree and selectable FinaSU/SUSFS root profiles — see [ROOT_PROFILES.md](ROOT_PROFILES.md). Driver credit to ELEMENT-vortex/VORTEX is preserved below.
+
+## Linux 6.18 for the Redmi Note 10 Pro (sweet)
 
 Base source for running Android with Linux **6.18** on the Redmi Note 10 Pro (**sweet**, Snapdragon 732G / SM7150) instead of the usual 4.14.
 

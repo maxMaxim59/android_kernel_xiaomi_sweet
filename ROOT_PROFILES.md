@@ -31,6 +31,13 @@ NoMount is integrated in-tree and enabled as `CONFIG_NOMOUNT=y`.
 exact 6.18 tree. The 4.14 SUSFS implementation from Umbral is not ABI
 compatible and is intentionally not copied.
 
+## Identity
+
+External codename is **Alba** (ZIP, artifact and release names only). The
+kernel version string intentionally stays stock-like
+(`-android17-6-g<short-sha>`, ACK style) and the build banner uses neutral
+`builder` / `linux`, so no custom project name leaks into `uname -r`.
+
 ## GitHub Actions
 
 `.github/workflows/build-kernel.yml` builds on `ubuntu-24.04`:
@@ -40,7 +47,8 @@ compatible and is intentionally not copied.
 - Automatic run on push to `sweet-6.18` when the workflow, `sweet/`,
   `sweet_defconfig` or `fs/nomount/` change.
 - The AOSP toolchain (~7 GB) is cached between runs.
-- `kernel` mode uploads `Image.gz`, the DTB, the built `.config` and all
-  `.ko` modules as workflow artifacts. `zip` mode additionally needs the GPU
-  firmware in `sweet/firmware/` (see `sweet/firmware.sh`); without a phone,
-  copy it from a sweet ROM vendor image.
+- `kernel` mode uploads `Image.gz`, the DTB, the built `.config` and a
+  stripped `modules.tar.gz` as workflow artifacts (14-day retention).
+  `zip` mode additionally needs the GPU firmware: set the repository secret
+  `GPU_FW_TARB64` (base64-encoded tar.gz of the files from
+  `sweet/firmware.sh`) or place them in `sweet/firmware/`.

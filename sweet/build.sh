@@ -6,7 +6,8 @@
 #   ./sweet/build.sh kernel    only Image.gz, modules and DTB (no zip)
 #
 # Environment:
-#   NAME       release name shown in uname -r (default: from git)
+#   NAME       external release label for ZIP/artifacts (default: from git);
+#              uname -r always stays stock-like: -android17-6-g<short-sha>
 #   ROM        aosp (default) or miui, for ROMs with a MIUI/HyperOS vendor
 #   TOOLCHAIN  AOSP prebuilts from sweet/toolchain.sh (~/.cache/sweet-toolchain)
 #   FIRMWARE   folder with the GPU firmware (sweet/firmware, see firmware.sh)
@@ -25,6 +26,9 @@ MODE=${1:-all}
 ROM=${ROM:-aosp}
 NAME=${NAME:-$(git -C "$SRC" describe --tags --exact-match 2>/dev/null ||
 	echo "dev-$(git -C "$SRC" rev-parse --short=8 HEAD)")}
+# Stock-like kernel version (-android17-6-g<sha>, ACK style): the external
+# release label (NAME / Alba) never leaks into uname -r.
+SHORTSHA=$(git -C "$SRC" rev-parse --short=8 HEAD 2>/dev/null || echo "00000000")
 ROOT=${ROOT:-none}
 KSU_REQUIRE_PREINIT=${KSU_REQUIRE_PREINIT:-0}
 
@@ -41,7 +45,7 @@ for d in "$CLANG/bin" "$RUST/bin" "$TC/clang-tools/linux-x86/bin" "$BT"; do
 done
 export PATH=$CLANG/bin:$RUST/bin:$TC/clang-tools/linux-x86/bin:$BT:/usr/bin:/bin
 export LIBCLANG_PATH=$CLANG/lib
-export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-sweet}
+export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-builder}
 export KBUILD_BUILD_HOST=${KBUILD_BUILD_HOST:-linux}
 CROSS=${CROSS_COMPILE_ARM64:-aarch64-linux-gnu-}
 for t in ${CROSS}gcc zip cpio bc bison flex python3; do
@@ -78,7 +82,7 @@ if [ "$ROOT" = finasu ]; then
 		--enable KSU_HOOK_TRACEPOINT
 fi
 "$SRC/scripts/config" --file "$K/.config" \
-	--set-str LOCALVERSION "-android17-6-sweet-$NAME"
+	--set-str LOCALVERSION "-android17-6-g$SHORTSHA"
 "${KMAKE[@]}" olddefconfig
 "${KMAKE[@]}" modules_prepare
 "${KMAKE[@]}" Image.gz modules qcom/sm7150-xiaomi-sweet-android.dtb
@@ -266,8 +270,8 @@ sed "s/SWEET_VERSION/$NAME/g" "$V/installer/update-binary" > "$Z/META-INF/com/go
 echo "#MAGISK" > "$Z/META-INF/com/google/android/updater-script"
 (cd "$Z" && find carga tools -type f | LC_ALL=C sort | xargs sha256sum > SHA256SUMS)
 
-ZIP=linux-6.18-sweet-$NAME.zip
-[ "$ROM" = aosp ] || ZIP=linux-6.18-sweet-$NAME-$ROM.zip
+ZIP=Alba-6.18-$NAME.zip
+[ "$ROM" = aosp ] || ZIP=Alba-6.18-$NAME-$ROM.zip
 rm -f "$OUT/$ZIP"
 (cd "$Z" && zip -qr9X "$OUT/$ZIP" META-INF SHA256SUMS tools carga)
 
