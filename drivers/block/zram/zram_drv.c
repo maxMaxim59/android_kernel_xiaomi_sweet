@@ -51,6 +51,8 @@ static const char *default_compressor = CONFIG_ZRAM_DEF_COMP;
 #ifdef CONFIG_ZRAM_SIZE_OVERRIDE
 static unsigned int zram_override_gb;
 
+MODULE_IMPORT_NS("ANDROID_GKI_VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
+
 /*
  * zram.override=<GB> (1..16) on the kernel cmdline forces the zRAM
  * disksize on first init. Parsed from /proc/cmdline at module init
