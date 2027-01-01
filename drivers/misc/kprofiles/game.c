@@ -159,7 +159,7 @@ static int kp_game_add_locked(const char *pkg)
 	if (!e)
 		return -ENOMEM;
 
-	strlcpy(e->name, pkg, sizeof(e->name));
+	strscpy(e->name, pkg, sizeof(e->name));
 	list_add_tail(&e->list, &game_list);
 	game_count++;
 	return 0;
