@@ -25,6 +25,8 @@ MODE=${1:-all}
 ROM=${ROM:-aosp}
 NAME=${NAME:-$(git -C "$SRC" describe --tags --exact-match 2>/dev/null ||
 	echo "dev-$(git -C "$SRC" rev-parse --short=8 HEAD)")}
+ROOT=${ROOT:-none}
+KSU_REQUIRE_PREINIT=${KSU_REQUIRE_PREINIT:-0}
 
 die() { echo "ERROR: $*" >&2; exit 1; }
 step() { echo; echo "==> $*"; }
@@ -48,13 +50,37 @@ done
 
 KMAKE=(make -C "$SRC" O="$K" ARCH=arm64 LLVM=1 LOCALVERSION= -j"$JOBS")
 
+case "$ROOT" in
+none) ;;
+finasu)
+	[ -L "$SRC/drivers/kernelsu" ] || die "run ./sweet/root.sh finasu first"
+	KSU_REQUIRE_PREINIT=1
+	KMAKE+=(KSU_REQUIRE_PREINIT=1)
+	;;
+ksu-universal)
+	die "KSU-Universal is an alternative LKM; build it separately for this KMI"
+	;;
+*) die "ROOT must be none, finasu, or ksu-universal" ;;
+esac
+
 # --- Kernel, in-tree modules and DTB ----------------------------------------
 step "kernel $NAME"
 mkdir -p "$K"
 "${KMAKE[@]}" sweet_defconfig
+if [ "$ROOT" = finasu ]; then
+	"$SRC/scripts/config" --file "$K/.config" \
+		--enable KSU \
+		--enable KPROBES \
+		--enable KALLSYMS_ALL \
+		--enable EXT4_FS \
+		--enable HEADERS_INSTALL \
+		--enable KSU_SUSFS \
+		--enable KSU_HOOK_TRACEPOINT
+fi
 "$SRC/scripts/config" --file "$K/.config" \
 	--set-str LOCALVERSION "-android17-6-sweet-$NAME"
 "${KMAKE[@]}" olddefconfig
+"${KMAKE[@]}" modules_prepare
 "${KMAKE[@]}" Image.gz modules qcom/sm7150-xiaomi-sweet-android.dtb
 
 # Out-of-tree style drivers (built with M= against the tree above).

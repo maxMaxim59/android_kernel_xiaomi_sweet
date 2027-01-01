@@ -186,3 +186,11 @@ sphinx_*/
 
 # bc language scripts (not LLVM bitcode)
 !kernel/time/timeconst.bc
+
+# sweet: downloaded root sources and build output
+/.cache/
+/out/
+
+# sweet: GitHub Actions workflows are tracked despite the .* rule above
+!.github/
+!.github/**

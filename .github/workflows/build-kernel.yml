@@ -1,0 +1,161 @@
+name: Build sweet 6.18
+
+on:
+  workflow_dispatch:
+    inputs:
+      root:
+        description: "Root profile"
+        required: true
+        default: none
+        type: choice
+        options:
+          - none
+          - finasu
+      finasu_ref:
+        description: "FinaSU ref (tag/commit/branch)"
+        required: false
+        default: dev
+        type: string
+      mode:
+        description: "kernel = Image.gz+modules+DTB | zip = flashable zip (needs sweet/firmware/*)"
+        required: true
+        default: kernel
+        type: choice
+        options:
+          - kernel
+          - zip
+      rom:
+        description: "ROM vendor for zip mode"
+        required: true
+        default: aosp
+        type: choice
+        options:
+          - aosp
+          - miui
+      name:
+        description: "Release name (uname -r suffix)"
+        required: true
+        default: umbral-dev
+        type: string
+      release:
+        description: "Create a GitHub release with the artifacts"
+        required: true
+        default: false
+        type: boolean
+  push:
+    branches:
+      - sweet-6.18
+    paths:
+      - ".github/workflows/build-kernel.yml"
+      - "sweet/**"
+      - "arch/arm64/configs/sweet_defconfig"
+      - "fs/nomount/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: sweet 6.18 (${{ inputs.root || 'none' }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android \
+                     /opt/hostedtoolcache /usr/local/share/powershell \
+                     /usr/lib/jvm /opt/google || true
+          df -h
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git make gcc bc bison flex cpio zip unzip curl python3 \
+            libssl-dev libelf-dev libdw-dev gcc-aarch64-linux-gnu \
+            device-tree-compiler rsync
+
+      - name: Cache AOSP toolchain
+        id: toolchain-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/sweet-toolchain
+          key: sweet-toolchain-${{ hashFiles('sweet/toolchain.sh') }}
+          restore-keys: |
+            sweet-toolchain-
+
+      - name: Download AOSP toolchain
+        if: steps.toolchain-cache.outputs.cache-hit != 'true'
+        run: ./sweet/toolchain.sh
+
+      - name: Integrate FinaSU
+        if: ${{ (inputs.root || 'none') == 'finasu' }}
+        env:
+          FINASU_REF: ${{ inputs.finasu_ref || 'dev' }}
+        run: ./sweet/root.sh finasu "$FINASU_REF"
+
+      - name: Check GPU firmware (zip mode)
+        if: ${{ (inputs.mode || 'kernel') == 'zip' }}
+        run: |
+          missing=0
+          for f in a615_zap.b00 a615_zap.b01 a615_zap.b02 a615_zap.elf \
+                   a615_zap.mdt a618_gmu.bin a630_sqe.fw; do
+            if [ ! -f "sweet/firmware/$f" ]; then
+              echo "::error::missing sweet/firmware/$f (see sweet/firmware.sh)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Build
+        env:
+          ROOT: ${{ inputs.root || 'none' }}
+          ROM: ${{ inputs.rom || 'aosp' }}
+          NAME: ${{ inputs.name || 'umbral-dev' }}
+        run: |
+          if [ "${{ inputs.mode || 'kernel' }}" = "zip" ]; then
+            ./sweet/build.sh
+          else
+            ./sweet/build.sh kernel
+          fi
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out/artifacts
+          cp out/kernel/arch/arm64/boot/Image.gz out/artifacts/ || true
+          cp out/kernel/arch/arm64/boot/dts/qcom/sm7150-xiaomi-sweet-android.dtb out/artifacts/ || true
+          cp out/kernel/.config out/artifacts/sweet_defconfig.built || true
+          find out/kernel -name '*.ko' > /tmp/kos.txt || true
+          if [ -s /tmp/kos.txt ]; then
+            tar -czf out/artifacts/modules.tar.gz -T /tmp/kos.txt
+          fi
+          ls -lh out/artifacts out/*.zip 2>/dev/null || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sweet-6.18-${{ inputs.root || 'none' }}-${{ github.run_number }}
+          path: |
+            out/artifacts/*
+            out/*.zip
+          if-no-files-found: error
+
+      - name: Create release
+        if: ${{ inputs.release == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: umbral-${{ inputs.name || 'dev' }}-run${{ github.run_number }}
+        run: |
+          shopt -s nullglob
+          files=(out/artifacts/* out/*.zip)
+          gh release create "$TAG" "${files[@]}" \
+            --title "Umbral sweet 6.18 ${{ inputs.name || 'dev' }}" \
+            --notes "Built from ${{ github.sha }} root=${{ inputs.root || 'none' }} mode=${{ inputs.mode || 'kernel' }}" \
+            --target "${{ github.sha }}"
