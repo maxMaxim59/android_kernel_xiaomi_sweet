@@ -430,7 +430,7 @@ static void od_set_powersave_bias(unsigned int powersave_bias)
 	free_cpumask_var(done);
 }
 
-static void __maybe_unused od_register_powersave_bias_handler(unsigned int (*f)
+static void __maybe_unused mb_register_powersave_bias_handler(unsigned int (*f)
 		(struct cpufreq_policy *, unsigned int, unsigned int),
 		unsigned int powersave_bias)
 {
@@ -438,7 +438,7 @@ static void __maybe_unused od_register_powersave_bias_handler(unsigned int (*f)
 	od_set_powersave_bias(powersave_bias);
 }
 
-static void __maybe_unused od_unregister_powersave_bias_handler(void)
+static void __maybe_unused mb_unregister_powersave_bias_handler(void)
 {
 	od_ops.powersave_bias_target = generic_powersave_bias_target;
 	od_set_powersave_bias(0);
