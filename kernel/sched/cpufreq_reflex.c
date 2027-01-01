@@ -187,7 +187,7 @@ static void sugov_deferred_update(struct sugov_policy *sg_policy)
  * Return: the reference CPU frequency to compute a capacity.
  */
 static __always_inline
-static unsigned long reflex_get_capacity_ref_freq(struct cpufreq_policy *policy)
+unsigned long reflex_get_capacity_ref_freq(struct cpufreq_policy *policy)
 {
 	unsigned int freq = arch_scale_freq_ref(policy->cpu);
 
@@ -381,93 +381,6 @@ static inline u32 reflex_log_to_lin(s32 v)
 }
 
 /************************ Governor internals ***********************/
-
-static bool rfx_should_update_freq(struct rfx_policy *rfx_pol, u64 time)
-{
-	s64 delta_ns;
-
-	if (cpumask_first(rfx_pol->policy->cpus) != smp_processor_id())
-		return false;
-
-	if (unlikely(READ_ONCE(rfx_pol->limits_changed))) {
-		WRITE_ONCE(rfx_pol->limits_changed, false);
-		rfx_pol->need_freq_update = true;
-		smp_mb();
-		return true;
-	} else if (rfx_pol->need_freq_update) {
-		return true;
-	}
-
-	delta_ns = time - rfx_pol->last_freq_update_time;
-
-	return delta_ns >= rfx_pol->freq_update_delay_ns;
-}
-
-static bool rfx_update_next_freq(struct rfx_policy *rfx_pol, u64 time,
-				 unsigned int next_freq)
-{
-	if (rfx_pol->need_freq_update) {
-		rfx_pol->need_freq_update = false;
-		if (rfx_pol->limits_changed)
-			return false;
-	} else if (rfx_pol->next_freq == next_freq) {
-		return false;
-	}
-
-	rfx_pol->next_freq = next_freq;
-	rfx_pol->last_freq_update_time = time;
-
-	return true;
-}
-
-static void rfx_deferred_update(struct rfx_policy *rfx_pol)
-{
-	if (!rfx_pol->work_in_progress) {
-		rfx_pol->work_in_progress = true;
-		irq_work_queue(&rfx_pol->irq_work);
-	}
-}
-
-static inline unsigned int map_util_freq(unsigned long util,
-                                         unsigned int freq,
-                                         unsigned long max)
-{
-        return (freq + (freq >> 2)) * util / max;
-}
-
-static unsigned int rfx_get_next_freq(struct rfx_policy *rfx_pol,
-				      unsigned long util, unsigned long max)
-{
-	struct cpufreq_policy *policy = rfx_pol->policy;
-	unsigned int freq;
-
-	if (arch_scale_freq_invariant())
-		freq = policy->cpuinfo.max_freq;
-	else
-		freq = policy->cur + (policy->cur >> 2);
-
-	freq = map_util_freq(util, freq, max);
-
-	if (freq == rfx_pol->cached_raw_freq && !rfx_pol->need_freq_update)
-		return rfx_pol->next_freq;
-
-	rfx_pol->cached_raw_freq = freq;
-	return cpufreq_driver_resolve_freq(policy, freq);
-}
-
-/*
- * Get CPU utilization via exported helper (identical to schedutil).
- */
-static void rfx_get_util(struct sugov_cpu *rfx_c, unsigned long boost)
-{
-	struct rq *rq = cpu_rq(rfx_c->cpu);
-	sched_avg_update(rq);
-	unsigned long util = boosted_cpu_util(rfx_c->cpu, NULL);
-	unsigned long max_cap = arch_scale_cpu_capacity(NULL, rfx_c->cpu);
-	
-	rfx_c->bw_min = 0;
-	rfx_c->util = max(util, boost);
-}
 
 /************************ Hispeed (idle-time accounting) ***********************/
 
