@@ -1233,6 +1233,7 @@ static ssize_t gaming_mode_show(struct gov_attr_set *attr_set, char *buf)
 }
 /* In-kernel entry point: keep Vorpal's gaming band in lockstep with
  * KProfiles Performance mode. Mirrors the sysfs store without parsing. */
+void vorpal_set_gaming_mode(unsigned int val);
 void vorpal_set_gaming_mode(unsigned int val)
 {
 	struct rfx_policy *p;
@@ -1344,8 +1345,10 @@ static void rfx_tunables_free(struct kobject *kobj)
  * global state; gaming_mode is added at start() rather than declared here --
  * see rfx_gaming_attr().
  */
-static struct kobj_type rfx_ktype = {
-	.default_attrs = rfx_attrs,
+ATTRIBUTE_GROUPS(rfx);
+
+static const struct kobj_type rfx_ktype = {
+	.default_groups = rfx_groups,
 	.sysfs_ops = &governor_sysfs_ops,
 	.release = rfx_tunables_free,
 };
@@ -1745,7 +1748,7 @@ static void rfx_limits(struct cpufreq_policy *policy)
 static struct cpufreq_governor vorpal_gov = {
 	.name = CPUFREQ_VORPAL_NAME,
 	.owner = THIS_MODULE,
-	.dynamic_switching = true,
+	.flags = CPUFREQ_GOV_DYNAMIC_SWITCHING,
 	.init = rfx_init,
 	.exit = rfx_exit,
 	.start = rfx_start,
