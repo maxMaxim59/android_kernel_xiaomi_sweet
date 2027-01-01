@@ -241,9 +241,10 @@ KSU_VERSION_BRANCH := $(shell cd $(GIT_ROOT) && $(GIT) rev-parse --abbrev-ref HE
 KSU_VERSION_FULL := v$(if $(KSU_VERSION_TAG),$(KSU_VERSION_TAG),unknown)-$(KSU_VERSION_SHA)@$(KSU_VERSION_BRANCH)
 else
 # If there is no .git directory, use default version
-$(warning "KSU_GIT_VERSION not defined! It is better to make KernelSU a git repository!")
-ccflags-y += -DKSU_VERSION=16
-KSU_VERSION_FULL := v0.0.0-00000000@unknown
+# Copied into the kernel tree, without its .git: fixed version of FinaSU v2.2.1
+# (e08f9a51, 3463 commits -> 30000 + 3463), the one of the official manager.
+ccflags-y += -DKSU_VERSION=33463
+KSU_VERSION_FULL := v2.2.1-e08f9a51@master
 endif
 
 $(info -- KernelSU version full: $(KSU_VERSION_FULL))
@@ -271,6 +272,12 @@ $(info -- KernelSU Manager signature hash: $(KSU_EXPECTED_HASH))
 
 ccflags-y += -DEXPECTED_SIZE=$(KSU_EXPECTED_SIZE)
 ccflags-y += -DEXPECTED_HASH=\"$(KSU_EXPECTED_HASH)\"
+
+# Signature of the official FinaSU manager (FinaSU_v2.2.1_33463-release.apk, APK
+# v2 certificate of 0x2cc bytes). In the official builds the CI passes it.
+KSU_EXPECTED_SIZE2 ?= 0x2cc
+KSU_EXPECTED_HASH2 ?= 2d89b50aaf1db013c2b6738f973f48b62ea21a3a8d7216bfec3521065d448458
+KSU_SECOND_SIGNATURE_RELEASE ?= 1
 
 ifdef KSU_EXPECTED_SIZE2
 ifndef KSU_EXPECTED_HASH2
