@@ -35,9 +35,22 @@ static void ksu_susfs_queue_extra_work(void)
     schedule_work(&susfs_extra_works);
 }
 
-static void ksu_susfs_mark_umounted(bool zygote_next)
+/*
+ * With the Tracepoint backend a task forked from zygote inherits its mark, and
+ * every syscall of a marked task takes the slow path. The non-SUSFS code clears it for
+ * apps without root; do the same here.
+ */
+static void ksu_susfs_mark_no_su(void)
 {
     susfs_set_current_proc_no_su();
+#ifndef CONFIG_KSU_HOOK_SUSFS_INLINE
+    ksu_unmark_current();
+#endif
+}
+
+static void ksu_susfs_mark_umounted(bool zygote_next)
+{
+    ksu_susfs_mark_no_su();
     susfs_set_current_proc_umounted();
     if (zygote_next)
         susfs_set_current_proc_umounted_for_zygote_next();
@@ -80,7 +93,7 @@ static void ksu_handle_susfs_setresuid(uid_t old_uid, uid_t new_uid, bool zygote
         return;
     }
 
-    susfs_set_current_proc_no_su();
+    ksu_susfs_mark_no_su();
 }
 #endif
 

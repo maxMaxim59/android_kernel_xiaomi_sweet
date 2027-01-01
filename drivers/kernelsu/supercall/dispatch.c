@@ -674,7 +674,7 @@ static int do_get_wrapper_fd(void __user *arg)
 static int do_manage_mark(void __user *arg)
 {
     struct ksu_manage_mark_cmd cmd;
-#ifndef CONFIG_KSU_SUSFS
+#ifndef CONFIG_KSU_HOOK_SUSFS_INLINE
     int ret = 0;
 #endif
 
@@ -684,7 +684,7 @@ static int do_manage_mark(void __user *arg)
     }
 
     switch (cmd.operation) {
-#ifdef CONFIG_KSU_SUSFS
+#ifdef CONFIG_KSU_HOOK_SUSFS_INLINE
     case KSU_MARK_GET:
         cmd.result = susfs_is_current_proc_no_su() ? 0 : 1;
         break;

@@ -35,12 +35,8 @@
 #include <asm/unistd.h>
 
 #ifdef CONFIG_KSU_SUSFS_SUS_PATH
-extern bool susfs_is_fuse_dirent_sus_path(struct super_block *sb, u64 ino);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-extern bool susfs_is_inode_sus_path(struct mnt_idmap *idmap, struct inode *inode);
-#else
+/* SUSFS v2.4.0 as in fs/susfs.c, without idmap nor the FUSE dirent helper */
 extern bool susfs_is_inode_sus_path(struct inode *inode);
-#endif
 #endif
 
 #include "hook/lsm_hook.h"
@@ -935,12 +931,8 @@ static bool ph_preserved_dirent_filter(struct file *dir, u64 ino)
     bool hidden;
 
     if (!inode)
-        return susfs_is_fuse_dirent_sus_path(sb, ino);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-    hidden = susfs_is_inode_sus_path(file_mnt_idmap(dir), inode);
-#else
+        return false; /* same as the filldir hooks in fs/readdir.c */
     hidden = susfs_is_inode_sus_path(inode);
-#endif
     iput(inode);
     return hidden;
 #else

@@ -401,6 +401,7 @@ struct proc_maps_private {
 
 struct mm_struct *proc_mem_open(struct inode *inode, unsigned int mode);
 
+extern bool proc_bootconfig_empty(void);
 extern const struct file_operations proc_pid_maps_operations;
 extern const struct file_operations proc_pid_numa_maps_operations;
 extern const struct file_operations proc_pid_smaps_operations;

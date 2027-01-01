@@ -5,8 +5,22 @@
 #include <linux/seq_file.h>
 #include "internal.h"
 
+#ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+extern struct static_key_false susfs_is_fake_cmdline_or_bootconfig_buffer_set;
+extern void susfs_spoof_cmdline_or_bootconfig(struct seq_file *m);
+extern bool susfs_is_current_ksu_domain(void);
+#endif
+
 static int cmdline_proc_show(struct seq_file *m, void *v)
 {
+#ifdef CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+	/* root keeps seeing the real one */
+	if (static_branch_unlikely(&susfs_is_fake_cmdline_or_bootconfig_buffer_set) &&
+	    proc_bootconfig_empty() && !susfs_is_current_ksu_domain()) {
+		susfs_spoof_cmdline_or_bootconfig(m);
+		return 0;
+	}
+#endif
 	seq_puts(m, saved_command_line);
 	seq_putc(m, '\n');
 	return 0;
