@@ -251,6 +251,8 @@ source "drivers/hte/Kconfig"
 
 source "drivers/cdx/Kconfig"
 
+source "drivers/kernelsu/Kconfig"
+
 menu "Redmi Note 10 Pro (sweet)"
 
 config SWEET_BOOT_SERVICES
