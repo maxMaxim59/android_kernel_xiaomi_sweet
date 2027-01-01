@@ -6555,7 +6555,7 @@ static void dsi_panel_vx_color_espera(struct dsi_panel *panel)
 void dsi_panel_vx_color_hz(struct dsi_panel *panel, u32 fps)
 {
 	mutex_lock(&panel->panel_lock);
-	panel->vx_fps = fps > 90 ? 120 : 60;	/* la tabla que le toca */
+	panel->vx_fps = fps > 90 ? 120 : (fps == 90 ? 90 : 60);	/* la tabla que le toca */
 	if (vx_color_modo != 5) {
 		dsi_panel_vx_color_manda(panel, vx_color_modo == 3 ? 120 :
 					 vx_color_modo == 4 ? 60 : panel->vx_fps);
