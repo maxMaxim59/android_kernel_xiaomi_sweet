@@ -213,8 +213,6 @@ ko drivers/soc/qcom/rmtfs_mem.ko                     "$R/vortex/dsp/rmtfs_mem.ko
 # Services started by init (see ramdisk/early.sh).
 mkdir -p "$RT"
 cp -a "$V/ramdisk/services/." "$RT/"
-# Kujang X: stable signal — disable vx_red618 (LTE<->3G flip-flop watchdog)
-rm -rf "$RT/vx_red618"
 ko ext/drivers/media/platform/msm/camera_vx/msm_cam_vx.ko "$RT/vx_camara618/msm_cam_vx.ko"
 ko drivers/net/ipa/ipa.ko                            "$RT/vx_datos618/ko/ipa.ko"
 ko drivers/net/ethernet/qualcomm/rmnet/rmnet.ko      "$RT/vx_datos618/ko/rmnet.ko"
@@ -231,6 +229,9 @@ ko ext/drivers/misc/vx_wlanctl/wlan.ko               "$RT/vx_wifi618/ko/wlan.ko"
 install -Dm755 "$TOOLS/tinymix" "$RT/vx_audio618/bin/tinymix"
 install -Dm755 "$TOOLS/tinycap" "$RT/vx_audio618/bin/tinycap"
 install -Dm755 "$TOOLS/vxrmnet" "$RT/vx_datos618/bin/vxrmnet"
+install -Dm755 "$TOOLS/vx_nas"  "$RT/vx_red618/bin/vx_nas"
+install -Dm755 "$TOOLS/vx_prop" "$RT/vx_red618/bin/vx_prop"
+install -Dm755 "$TOOLS/vx_tapa" "$RT/vx_red618/bin/vx_tapa"
 install -Dm755 "$TOOLS/vx_pais" "$RT/vx_wifi618/bin/vx_pais"
 echo bd_k6gl.bin > "$RT/vx_wifi618/bdf"
 # ath10k firmware descriptor for WCN3990 (linux-firmware
