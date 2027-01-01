@@ -104,6 +104,15 @@ config ZRAM_DEF_COMP
 	default "842" if ZRAM_DEF_COMP_842
 	default "unset-value"
 
+config ZRAM_SIZE_OVERRIDE
+	bool "zram.override cmdline size control"
+	depends on ZRAM
+	default n
+	help
+	  Parse zram.override=<GB> from the kernel cmdline (/proc/cmdline).
+	  Value 0 keeps the stock behavior; 1..16 sets the zRAM disksize
+	  on first init instead of the userspace-provided value.
+
 config ZRAM_WRITEBACK
        bool "Write back incompressible or idle page to backing device"
        depends on ZRAM

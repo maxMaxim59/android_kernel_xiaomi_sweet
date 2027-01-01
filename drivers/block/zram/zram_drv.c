@@ -35,6 +35,8 @@
 #include <linux/part_stat.h>
 #include <linux/scatterlist.h>
 #include <linux/kernel_read_file.h>
+#include <linux/fs.h>
+#include <linux/sizes.h>
 
 #include "zram_drv.h"
 #include "zram_ioctl.h"
@@ -45,6 +47,40 @@ static DEFINE_MUTEX(zram_index_mutex);
 
 static int zram_major;
 static const char *default_compressor = CONFIG_ZRAM_DEF_COMP;
+
+#ifdef CONFIG_ZRAM_SIZE_OVERRIDE
+static unsigned int zram_override_gb;
+
+/*
+ * zram.override=<GB> (1..16) on the kernel cmdline forces the zRAM
+ * disksize on first init. Parsed from /proc/cmdline at module init
+ * (this tree builds zram as a module, so __setup() never runs).
+ */
+static void __init zram_parse_override(void)
+{
+	char buf[2048];
+	struct file *file;
+	loff_t pos = 0;
+	ssize_t len;
+	char *p;
+
+	file = filp_open("/proc/cmdline", O_RDONLY, 0);
+	if (IS_ERR(file))
+		return;
+	len = kernel_read(file, buf, sizeof(buf) - 1, &pos);
+	filp_close(file, NULL);
+	if (len <= 0)
+		return;
+	buf[len] = '\0';
+
+	p = strstr(buf, "zram.override=");
+	if (p && !kstrtouint(p + strlen("zram.override="),
+			     10, &zram_override_gb) &&
+	    zram_override_gb <= 16)
+		pr_info("zram.override=%u GB parsed from cmdline\n",
+			zram_override_gb);
+}
+#endif
 
 #define ZRAM_MAX_ALGO_NAME_SZ	128
 
@@ -3265,6 +3301,13 @@ static ssize_t disksize_store(struct device *dev, struct device_attribute *attr,
 		return -EBUSY;
 	}
 
+#ifdef CONFIG_ZRAM_SIZE_OVERRIDE
+	if (zram_override_gb) {
+		disksize = (u64)zram_override_gb * SZ_1G;
+		pr_info("zram.override: setting zRAM size to %u GB\n",
+			zram_override_gb);
+	}
+#endif
 	disksize = PAGE_ALIGN(disksize);
 	if (!zram_meta_alloc(zram, disksize))
 		return -ENOMEM;
@@ -3640,6 +3683,10 @@ static int __init zram_init(void)
 {
 	struct zram_table_entry zram_te;
 	int ret;
+
+#ifdef CONFIG_ZRAM_SIZE_OVERRIDE
+	zram_parse_override();
+#endif
 
 	BUILD_BUG_ON(__NR_ZRAM_PAGEFLAGS > sizeof(zram_te.attr.flags) * 8);
 

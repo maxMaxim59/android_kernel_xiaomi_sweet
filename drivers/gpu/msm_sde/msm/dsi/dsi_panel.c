@@ -6510,6 +6510,8 @@ static void dsi_panel_vx_color_manda(struct dsi_panel *panel, u32 fps)
 	sets = panel->cur_mode->priv_info->cmd_sets;
 	if (fps == 120)
 		tipo = DSI_CMD_SET_VX_BC_120HZ;
+	else if (fps == 90)
+		tipo = DSI_CMD_SET_VX_BC_90HZ;
 	if (!sets[tipo].count)
 		return;
 

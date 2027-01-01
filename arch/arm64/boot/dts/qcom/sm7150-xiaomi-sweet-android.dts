@@ -2877,7 +2877,7 @@
 				qcom,mdss-dsi-oled-panel-video-mode;
 				mi,mdss-dsi-doze-lbm-brightness-value = <0x16>;
 				mi,mdss-dsi-doze-hbm-brightness-value = <0x110>;
-				qcom,dsi-supported-dfps-list = <0x78 0x3c>;
+				qcom,dsi-supported-dfps-list = <0x78 0x5a 0x3c>;
 				qcom,mdss-dsi-pan-fps-update = "dfps_immediate_porch_mode_vfp";
 				qcom,mdss-dsi-pan-enable-dynamic-fps;
 				qcom,mdss-dsi-panel-hbm-off-51-index = <0x01>;
@@ -2938,6 +2938,8 @@
 						qcom,compression-mode = "dsc";
 						qcom,mdss-dsi-dispparam-bc-60hz-command-state = "dsi_lp_mode";
 						qcom,mdss-dsi-dispparam-bc-60hz-command = [39 01 00 00 00 00 05 f1 5a 5a 5a 5a 39 00 00 00 00 00 02 60 21 39 00 00 00 00 00 02 f7 07 39 01 00 00 00 00 05 f1 a5 a5 a5 a5];
+						qcom,mdss-dsi-dispparam-bc-90hz-command-state = "dsi_lp_mode";
+						qcom,mdss-dsi-dispparam-bc-90hz-command = [39 01 00 00 00 00 05 f1 5a 5a 5a 5a 39 00 00 00 00 00 02 60 19 39 00 00 00 00 00 02 f7 07 39 01 00 00 00 00 05 f1 a5 a5 a5 a5];
 						qcom,mdss-dsi-dispparam-bc-120hz-command-state = "dsi_lp_mode";
 						qcom,mdss-dsi-dispparam-bc-120hz-command = [39 01 00 00 00 00 05 f1 5a 5a 5a 5a 39 00 00 00 00 00 02 60 01 39 00 00 00 00 00 02 f7 07 39 01 00 00 00 00 05 f1 a5 a5 a5 a5];
 						qcom,mdss-dsi-doze-lbm-command-state = "dsi_lp_mode";
@@ -3057,7 +3059,7 @@
 						qcom,mdss-dsi-dispparam-bc-60hz-command-state = "dsi_lp_mode";
 						qcom,mdss-dsi-dispparam-bc-60hz-command = [39 00 00 00 00 00 03 f0 5a 5a 39 00 00 00 00 00 02 60 21 39 00 00 00 00 00 02 f7 0b 39 01 00 00 00 00 03 f0 a5 a5];
 						qcom,mdss-dsi-dispparam-bc-90hz-command-state = "dsi_lp_mode";
-						qcom,mdss-dsi-dispparam-bc-90hz-command = [39 00 00 00 00 00 03 f0 5a 5a 39 00 00 00 00 00 02 60 01 39 00 00 00 00 00 02 f7 0b 39 01 00 00 00 00 03 f0 a5 a5];
+						qcom,mdss-dsi-dispparam-bc-90hz-command = [39 00 00 00 00 00 03 f0 5a 5a 39 00 00 00 00 00 02 60 19 39 00 00 00 00 00 02 f7 0b 39 01 00 00 00 00 03 f0 a5 a5];
 						qcom,mdss-dsi-dispparam-bc-120hz-command-state = "dsi_lp_mode";
 						qcom,mdss-dsi-dispparam-bc-120hz-command = [39 00 00 00 00 00 03 f0 5a 5a 39 00 00 00 00 00 02 60 01 39 00 00 00 00 00 02 f7 0b 39 01 00 00 00 00 03 f0 a5 a5];
 						qcom,mdss-dsi-dispparam-flat-mode-off-command-state = "dsi_lp_mode";
