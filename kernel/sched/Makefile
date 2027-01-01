@@ -40,3 +40,4 @@ obj-y += build_utility.o
 obj-$(CONFIG_ANDROID_VENDOR_HOOKS) += vendor_hooks.o
 
 obj-$(CONFIG_VORTEX_SCHEDTUNE_STUB) += vortex_schedtune.o
+obj-$(CONFIG_CPU_FREQ_GOV_REFLEX) += cpufreq_reflex.o

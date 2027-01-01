@@ -205,6 +205,7 @@ struct cpufreq_freqs {
 struct cpufreq_policy *cpufreq_cpu_get_raw(unsigned int cpu);
 struct cpufreq_policy *cpufreq_cpu_get(unsigned int cpu);
 void cpufreq_cpu_put(struct cpufreq_policy *policy);
+int cpufreq_switch_governor(unsigned int cpu, const char *gov_name);
 #else
 static inline struct cpufreq_policy *cpufreq_cpu_get_raw(unsigned int cpu)
 {
@@ -215,6 +216,10 @@ static inline struct cpufreq_policy *cpufreq_cpu_get(unsigned int cpu)
 	return NULL;
 }
 static inline void cpufreq_cpu_put(struct cpufreq_policy *policy) { }
+static inline int cpufreq_switch_governor(unsigned int cpu, const char *gov_name)
+{
+	return -ENODEV;
+}
 #endif
 
 /* Scope based cleanup macro for cpufreq_policy kobject reference counting */

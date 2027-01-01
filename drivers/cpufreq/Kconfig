@@ -168,6 +168,20 @@ config CPU_FREQ_GOV_ONDEMAND
 
 	  If in doubt, say N.
 
+config CPU_FREQ_GOV_MOONBEAM
+	tristate "'moonbeam' cpufreq policy governor"
+	select CPU_FREQ_GOV_COMMON
+	help
+	  'moonbeam' - ondemand-derived governor with more responsive
+	  defaults (up_threshold 50, sampling_down_factor 4, IO time
+	  always accounted as busy). Ported to 6.18 from the Umbral
+	  4.14 tree on top of the in-tree ondemand governor.
+
+	  To compile this driver as a module, choose M here: the
+	  module will be called cpufreq_moonbeam.
+
+	  If in doubt, say N.
+
 config CPU_FREQ_GOV_CONSERVATIVE
 	tristate "'conservative' cpufreq governor"
 	depends on CPU_FREQ
@@ -207,6 +221,19 @@ config CPU_FREQ_GOV_SCHEDUTIL
 	  case, it is proportional to the current frequency of the CPU.  The
 	  frequency tipping point is at utilization/capacity equal to 80% in
 	  both cases.
+
+	  If in doubt, say N.
+
+config CPU_FREQ_GOV_REFLEX
+	bool "'reflex' cpufreq policy governor"
+	depends on CPU_FREQ && SMP
+	select CPU_FREQ_GOV_ATTR_SET
+	select IRQ_WORK
+	help
+	  'reflex' - schedutil-derived governor with an idle-time
+	  hispeed floor (kcpustat busy% measurement blended with PELT
+	  utilization, decaying with PELT's half-life). Ported to 6.18
+	  from the Umbral 4.14 tree on top of the in-tree schedutil.
 
 	  If in doubt, say N.
 

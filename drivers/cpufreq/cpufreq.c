@@ -870,6 +870,49 @@ static ssize_t store_scaling_governor(struct cpufreq_policy *policy,
 	return ret ? ret : count;
 }
 
+/**
+ * cpufreq_switch_governor - switch governor for a CPU policy by name
+ * @cpu: CPU belonging to the policy to modify.
+ * @gov_name: Governor (or policy) name to switch to.
+ *
+ * Adaptation for in-kernel profile drivers (e.g. Kprofiles) on kernels
+ * where this helper is not exported. Mirrors store_scaling_governor().
+ */
+int cpufreq_switch_governor(unsigned int cpu, const char *gov_name)
+{
+	struct cpufreq_policy *policy;
+	struct cpufreq_governor *new_gov;
+	unsigned int new_pol;
+	int ret;
+
+	policy = cpufreq_cpu_get(cpu);
+	if (!policy)
+		return -ENODEV;
+
+	guard(cpufreq_policy_write)(policy);
+
+	if (cpufreq_driver->setpolicy) {
+		new_pol = cpufreq_parse_policy((char *)gov_name);
+		if (!new_pol)
+			ret = -EINVAL;
+		else
+			ret = cpufreq_set_policy(policy, NULL, new_pol);
+	} else {
+		new_gov = cpufreq_parse_governor((char *)gov_name);
+		if (!new_gov) {
+			ret = -EINVAL;
+		} else {
+			ret = cpufreq_set_policy(policy, new_gov,
+						 CPUFREQ_POLICY_UNKNOWN);
+			module_put(new_gov->owner);
+		}
+	}
+
+	cpufreq_cpu_put(policy);
+	return ret;
+}
+EXPORT_SYMBOL_GPL(cpufreq_switch_governor);
+
 /*
  * show_scaling_driver - show the cpufreq driver currently loaded
  */

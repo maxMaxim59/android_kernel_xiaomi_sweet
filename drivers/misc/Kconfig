@@ -695,6 +695,7 @@ source "drivers/misc/mchp_pci1xxxx/Kconfig"
 source "drivers/misc/keba/Kconfig"
 source "drivers/misc/amd-sbi/Kconfig"
 source "drivers/misc/rp1/Kconfig"
+source "drivers/misc/kprofiles/Kconfig"
 config VORTEX_ION
 	bool "sweet: /dev/ion compatibility for msm-4.14 userspace"
 	depends on DMABUF_HEAPS_SYSTEM && DMA_CMA
