@@ -237,6 +237,21 @@ config CPU_FREQ_GOV_REFLEX
 
 	  If in doubt, say N.
 
+config CPU_FREQ_GOV_VORPAL
+	bool "'vorpal' cpufreq policy governor"
+	depends on CPU_FREQ && SMP
+	select CPU_FREQ_GOV_ATTR_SET
+	select IRQ_WORK
+	help
+	  'vorpal' - schedutil-derived governor with tri-cluster
+	  policies, gaming/daily profiles, warmup ramps and thermal
+	  headroom clamping. Ported to 6.18 from the Umbral tree
+	  (based on Reflex), with get_util adapted to the in-tree
+	  effective_cpu_util/scx_cpuperf_target helpers. Driven by
+	  Kprofiles: Balanced/Performance select it on the big cluster.
+
+	  If in doubt, say N.
+
 comment "CPU frequency scaling drivers"
 
 config CPUFREQ_DT
