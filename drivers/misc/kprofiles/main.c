@@ -528,6 +528,10 @@ static struct kobj_attribute kp_screen_attribute =
 
 static struct attribute *kp_attrs[] = {
 	&kp_mode_attribute.attr,
+	&kp_active_attribute.attr,
+#ifdef CONFIG_AUTO_KPROFILES
+	&kp_screen_attribute.attr,
+#endif
 	NULL,
 };
 
