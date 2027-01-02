@@ -3,19 +3,19 @@
 Root implementations are selectable because KernelSU-family drivers all claim
 the same `CONFIG_KSU` symbols and cannot be built together.
 
-## FinaSU (source-integrated)
+## FinaSU (in-tree, default)
+
+The default build already includes FinaSU v2.2.1 (manager 33463) vendored
+in `drivers/kernelsu` with the fixed version/signature from ELEMENT-vortex
+(built-in, tracepoint backend), SUSFS v2.4.0 (`CONFIG_KSU_SUSFS=y`) and
+NoMount — all enabled in `sweet_defconfig`. Just build as usual:
 
 ```sh
-FINASU_REF=<tag-or-commit> ./sweet/root.sh finasu
-ROOT=finasu ./sweet/build.sh kernel
+./sweet/build.sh kernel   # or a full zip: ./sweet/build.sh
 ```
 
-The setup uses FinaSU's supported `kernel/setup.sh` integration and builds it
-into the kernel (`CONFIG_KSU=y`). `KPROBES`, `KALLSYMS_ALL`, `EXT4_FS` and
-`HEADERS_INSTALL` are required. The build passes `KSU_REQUIRE_PREINIT=1`.
-The initial profile uses the tracepoint backend; SUSFS inline hooks are
-intentionally not enabled until a 6.18-specific SUSFS patch has been reviewed
-against this tree.
+`sweet/root.sh` + `ROOT=finasu` remains as an alternative path to rebuild
+the driver from an external FinaSU checkout pinned by `FINASU_REF`.
 
 ## Multi-manager KSU
 
@@ -26,10 +26,12 @@ FinaSU; build/load it separately against this kernel's exact KMI.
 
 ## SUSFS and NoMount
 
-NoMount is integrated in-tree and enabled as `CONFIG_NOMOUNT=y`.
-`CONFIG_KSU_SUSFS` must be paired with a SUSFS kernel patch matching this
-exact 6.18 tree. The 4.14 SUSFS implementation from Umbral is not ABI
-compatible and is intentionally not copied.
+NoMount is integrated in-tree and enabled as `CONFIG_NOMOUNT=y` (v24).
+SUSFS v2.4.0 for 6.18 is included (`fs/susfs.c` + hooks, adapted from
+simonpunk's 6.12 patch by ELEMENT-vortex; the 4.14 implementation from
+Umbral was not copied). Optional locked 90 Hz: press VOL- during flashing
+and the installer adds `alba.force90=1` to the cmdline; `vx_servicios618`
+then pins peak/min refresh to 90 Hz at boot.
 
 ## Identity
 

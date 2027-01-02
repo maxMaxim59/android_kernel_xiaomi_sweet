@@ -35,7 +35,7 @@ on:
       name:
         description: "External release label (ZIP/artifacts; uname stays stock-like)"
         required: true
-        default: alba-dev
+        default: v1.0
         type: string
       release:
         description: "Create a GitHub release with the artifacts"
@@ -125,7 +125,7 @@ jobs:
         env:
           ROOT: ${{ inputs.root || 'none' }}
           ROM: ${{ inputs.rom || 'aosp' }}
-          NAME: ${{ inputs.name || 'alba-dev' }}
+          NAME: ${{ inputs.name || 'v1.0' }}
           KBUILD_BUILD_USER: builder
           KBUILD_BUILD_HOST: linux
         run: |

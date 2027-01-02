@@ -71,6 +71,16 @@ roccet() {
     echo "$(date '+%T') TCP: ROCCET aplicado" >> $L
 }
 
+# Fijar 90 Hz si el instalador dejó alba.force90=1 en el cmdline (opción VOL-
+# al flashear, estilo Umbral). Quitarlo = reinstalar sin pulsar VOL-.
+hz90() {
+  grep -q 'alba.force90=1' /proc/cmdline 2>/dev/null || return
+  case "$(settings get system peak_refresh_rate 2>/dev/null)" in 90*) return ;; esac
+  settings put system peak_refresh_rate 90.0 2>/dev/null
+  settings put system min_refresh_rate 90.0 2>/dev/null
+  echo "$(date '+%T') Pantalla: 90 Hz fijados (alba.force90)" >> $L
+}
+
 # KProfiles: al cambiar de modo (tile QS / kp_mode), aplicar los tunables del
 # perfil. Los governors los pone el driver (maps de Umbral + gaming de Vorpal
 # en Performance); acá solo se afinan rampas:
@@ -166,6 +176,7 @@ while true; do
   gpu
   eas
   roccet
+  hz90
   kp_tunables
   nfc_vacio
   bucles

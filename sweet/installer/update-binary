@@ -21,8 +21,8 @@ abort() {
 }
 
 ui_print " "
-ui_print "Linux 6.18 - Redmi Note 10 Pro (sweet)"
-di "Versión SWEET_VERSION, sin root" "Version SWEET_VERSION, no root"
+ui_print "Alba 6.18 - Redmi Note 10 Pro (sweet)"
+di "Versión SWEET_VERSION — base ELEMENT-vortex (drivers VORTEX)" "Version SWEET_VERSION — ELEMENT-vortex (VORTEX drivers) base"
 ROMZ=$(unzip -p "$ZIPFILE" carga/rom 2>/dev/null)
 case "$ROMZ" in
   miui) di "Para MIUI, HyperOS y ports con vendor MIUI" "For MIUI, HyperOS and MIUI-vendor ports" ;;
@@ -150,6 +150,18 @@ else
 fi
 rm -f kernel kernel_dtb ramdisk.cpio dtb second extra recovery_dtbo header
 
+# 3b. Opción de frecuencia (como en Umbral): VOL+ o nada = dinámico hasta
+#     120 Hz; VOL- = fijar 90 Hz en cada arranque (flag en el cmdline, lo
+#     aplica el servicio vx_servicios618). Sin getevent disponible, no se toca.
+di "Frecuencia: VOL+ = hasta 120 Hz (defecto) | VOL- = fijar 90 Hz (15 s)" "Refresh: VOL+ = up to 120 Hz (default) | VOL- = lock 90 Hz (15 s)"
+EV=$(timeout 15 getevent -lqc 1 2>/dev/null | grep -mi1 'VOLUME')
+case "$EV" in
+  *KEY_VOLUMEDOWN*)
+    echo " alba.force90=1" >> $T/carga/cmdline
+    di "- 90 Hz fijados para este arranque y los siguientes" "- 90 Hz locked for this and future boots" ;;
+  *) di "- Hasta 120 Hz (dinámico)" "- Up to 120 Hz (dynamic)" ;;
+esac
+
 # 4. Boot nuevo
 paso 4 "Preparando el boot nuevo: kernel 6.18 y drivers sobre el arranque de tu ROM..." "Building the new boot: 6.18 kernel and drivers on top of your ROM's own boot..."
 mkdir -p $SD/sweet-618 2>/dev/null
@@ -171,7 +183,8 @@ ui_print " "
 di "LISTO. Qué hacer ahora:" "DONE. What to do now:"
 di "1. Reinicia y ESPERA 5 MINUTOS sin tocar nada. El" "1. Reboot and WAIT 5 MINUTES without touching it. The"
 di "   logo puede durar 1 minuto o más la primera vez." "   logo can stay for 1 minute or more the first time."
-di "2. Este kernel no lleva root." "2. This kernel has no root."
+di "2. Root FinaSU integrado (manager 2.2.1 aparte)." "2. Built-in FinaSU root (manager 2.2.1 separate)."
+di "   SUSFS + NoMount incluidos. ¡Gracias ELEMENT-vortex!" "   SUSFS + NoMount included. Thanks ELEMENT-vortex!"
 di "Si NO arranca: vuelve al recovery y restaura tu copia" "If it does NOT boot: go back to recovery and restore"
 di "de boot y dtbo." "your backup of boot and dtbo."
 rm -rf $T
