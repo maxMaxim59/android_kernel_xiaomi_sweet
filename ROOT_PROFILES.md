@@ -33,9 +33,7 @@ FinaSU; build/load it separately against this kernel's exact KMI.
 NoMount is integrated in-tree and enabled as `CONFIG_NOMOUNT=y` (v24).
 SUSFS v2.4.0 for 6.18 is included (`fs/susfs.c` + hooks, adapted from
 simonpunk's 6.12 patch by ELEMENT-vortex; the 4.14 implementation from
-Umbral was not copied). Optional locked 90 Hz: press VOL- during flashing
-and the installer adds `alba.force90=1` to the cmdline; `vx_servicios618`
-then pins peak/min refresh to 90 Hz at boot.
+Umbral was not copied).
 
 ## Identity
 
