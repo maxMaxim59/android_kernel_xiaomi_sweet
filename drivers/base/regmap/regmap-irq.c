@@ -451,7 +451,7 @@ static irqreturn_t regmap_irq_thread(int irq, void *d)
 	const struct regmap_irq_chip *chip = data->chip;
 	struct regmap *map = data->map;
 	int ret, i;
-	bool handled = false;
+	bool handled = false, pm_resumed = false;
 	u32 reg;
 
 	if (chip->handle_pre_irq)
@@ -459,9 +459,16 @@ static irqreturn_t regmap_irq_thread(int irq, void *d)
 
 	if (chip->runtime_pm) {
 		ret = pm_runtime_get_sync(map->dev);
-		if (ret < 0) {
+		if (ret == -EACCES) {
+			/* Kujang X: WCD9370 SoundWire slave has runtime PM disabled;
+			 * do not drop MBHC/jack interrupts, just process without PM ref.
+			 */
+			ret = 0;
+		} else if (ret < 0) {
 			dev_err(map->dev, "IRQ thread failed to resume: %d\n", ret);
 			goto exit;
+		} else {
+			pm_resumed = true;
 		}
 	}
 
@@ -521,7 +528,7 @@ exit:
 	if (chip->handle_post_irq)
 		chip->handle_post_irq(chip->irq_drv_data);
 
-	if (chip->runtime_pm)
+	if (pm_resumed)
 		pm_runtime_put(map->dev);
 
 	if (handled)
