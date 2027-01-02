@@ -17,6 +17,10 @@ NoMount — all enabled in `sweet_defconfig`. Just build as usual:
 `sweet/root.sh` + `ROOT=finasu` remains as an alternative path to rebuild
 the driver from an external FinaSU checkout pinned by `FINASU_REF`.
 
+**Rootless variant**: `ROOT=noroot ./sweet/build.sh` disables KSU, SUSFS
+and NoMount in `.config` — same kernel and drivers, no root stack. The
+GitHub Actions workflow exposes both variants (`finasu` / `noroot`).
+
 ## Multi-manager KSU
 
 The multi-manager option is KSU-Universal as an alternative LKM profile. It

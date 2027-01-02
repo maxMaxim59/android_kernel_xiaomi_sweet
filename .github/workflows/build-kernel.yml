@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       root:
-        description: "Root profile"
+        description: "Variant: finasu = FinaSU+SUSFS+NoMount (in-tree default) | noroot = rootless"
         required: true
-        default: none
+        default: finasu
         type: choice
         options:
-          - none
           - finasu
+          - noroot
       finasu_ref:
         description: "FinaSU ref (tag/commit/branch)"
         required: false
@@ -60,7 +60,7 @@ concurrency:
 
 jobs:
   build:
-    name: Alba 6.18 (${{ inputs.root || 'none' }})
+    name: Alba 6.18 (${{ inputs.root || 'finasu' }})
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -95,11 +95,8 @@ jobs:
         if: steps.toolchain-cache.outputs.cache-hit != 'true'
         run: ./sweet/toolchain.sh
 
-      - name: Integrate FinaSU
-        if: ${{ (inputs.root || 'none') == 'finasu' }}
-        env:
-          FINASU_REF: ${{ inputs.finasu_ref || 'dev' }}
-        run: ./sweet/root.sh finasu "$FINASU_REF"
+      # FinaSU is vendored in-tree on this branch (drivers/kernelsu); the
+      # noroot variant only disables it in .config via ROOT=noroot below.
 
       - name: Restore GPU firmware (zip mode)
         if: ${{ (inputs.mode || 'kernel') == 'zip' }}
@@ -123,7 +120,7 @@ jobs:
 
       - name: Build
         env:
-          ROOT: ${{ inputs.root || 'none' }}
+          ROOT: ${{ inputs.root == 'noroot' && 'noroot' || 'none' }}
           ROM: ${{ inputs.rom || 'aosp' }}
           NAME: ${{ inputs.name || 'v1.0' }}
           KBUILD_BUILD_USER: builder
@@ -164,7 +161,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Alba-6.18-${{ inputs.root || 'none' }}-${{ github.run_number }}
+          name: Alba-6.18-${{ inputs.root || 'finasu' }}-${{ github.run_number }}
           path: |
             out/artifacts/*
             out/*.zip

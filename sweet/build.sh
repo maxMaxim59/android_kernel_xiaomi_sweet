@@ -57,14 +57,15 @@ KMAKE=(make -C "$SRC" O="$K" ARCH=arm64 LLVM=1 LOCALVERSION= -j"$JOBS")
 case "$ROOT" in
 none) ;;
 finasu)
-	[ -L "$SRC/drivers/kernelsu" ] || die "run ./sweet/root.sh finasu first"
+	[ -L "$SRC/drivers/kernelsu" ] || [ -d "$SRC/drivers/kernelsu" ] || die "run ./sweet/root.sh finasu first"
 	KSU_REQUIRE_PREINIT=1
 	KMAKE+=(KSU_REQUIRE_PREINIT=1)
 	;;
 ksu-universal)
 	die "KSU-Universal is an alternative LKM; build it separately for this KMI"
 	;;
-*) die "ROOT must be none, finasu, or ksu-universal" ;;
+noroot) ;;
+*) die "ROOT must be none, finasu, noroot, or ksu-universal" ;;
 esac
 
 # --- Kernel, in-tree modules and DTB ----------------------------------------
@@ -80,6 +81,12 @@ if [ "$ROOT" = finasu ]; then
 		--enable HEADERS_INSTALL \
 		--enable KSU_SUSFS \
 		--enable KSU_HOOK_TRACEPOINT
+fi
+if [ "$ROOT" = noroot ]; then
+	"$SRC/scripts/config" --file "$K/.config" \
+		--disable KSU \
+		--disable KSU_SUSFS \
+		--disable NOMOUNT
 fi
 "$SRC/scripts/config" --file "$K/.config" \
 	--set-str LOCALVERSION "-android17-6-g$SHORTSHA"
