@@ -60,6 +60,41 @@ eas() {
     echo "$(date '+%T') EAS: reactivado (el vendor lo apaga)" >> $L
 }
 
+# ROCCET como TCP por defecto: el kernel ya lo trae de fábrica, pero la ROM
+# (init/netd) pone bbr al completar el boot. Se reaplica en cada vuelta.
+# touch /data/adb/vx_sin_roccet para dejar bbr.
+roccet() {
+  [ -e /data/adb/vx_sin_roccet ] && return
+  grep -qw roccet /proc/sys/net/ipv4/tcp_available_congestion_control 2>/dev/null || return
+  [ "$(cat /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null)" = roccet ] && return
+  echo roccet > /proc/sys/net/ipv4/tcp_congestion_control 2>/dev/null &&
+    echo "$(date '+%T') TCP: ROCCET aplicado" >> $L
+}
+
+# KProfiles: al cambiar de modo (tile QS / kp_mode), aplicar los tunables del
+# perfil. Los governors los pone el driver (maps de Umbral + gaming de Vorpal
+# en Performance); acá solo se afinan rampas:
+#  - Performance(3): schedutil del little con rampas rápidas (500/5000 us,
+#    los valores que la ROM intenta escribir en z_debug_oops.rc) para que el
+#    cluster chico no sea el cuello en gaming sostenido.
+#  - Balanced(2): moonbeam del little con sus defaults Umbral explícitos.
+kp_tunables() {
+  m=$(cat /sys/kernel/kprofiles/kp_mode 2>/dev/null) || return
+  [ "$m" = "$kp_last" ] && return
+  kp_last=$m
+  if [ "$m" = 3 ]; then
+    for p in policy0 policy6; do
+      d=/sys/devices/system/cpu/cpufreq/$p/schedutil
+      [ -d "$d" ] && { echo 500 > $d/up_rate_limit_us 2>/dev/null; echo 5000 > $d/down_rate_limit_us 2>/dev/null; }
+    done
+    echo "$(date '+%T') KProfiles: modo 3 (Performance), rampas schedutil 500/5000" >> $L
+  elif [ "$m" = 2 ]; then
+    d=/sys/devices/system/cpu/cpufreq/policy0/moonbeam
+    [ -d "$d" ] && { echo 50 > $d/up_threshold 2>/dev/null; echo 4 > $d/sampling_down_factor 2>/dev/null; echo 1 > $d/io_is_busy 2>/dev/null; }
+    echo "$(date '+%T') KProfiles: modo 2 (Balanced), moonbeam 50/4/io_is_busy" >> $L
+  fi
+}
+
 hwc() {
   [ -e /data/adb/vx_hwc_capas ] && return
   [ -n "$SDE_OK" ] && return
@@ -125,10 +160,13 @@ bucles() {
 hb=""
 np=""
 sf=""
+kp_last=""
 pausa_abre servicios
 while true; do
   gpu
   eas
+  roccet
+  kp_tunables
   nfc_vacio
   bucles
   # pidof recorre todo /proc: solo si el anterior ya no existe
